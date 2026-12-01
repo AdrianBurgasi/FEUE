@@ -45,6 +45,25 @@
   const btnZoomOut = document.getElementById('btn-zoom-out');
   const btnResetView = document.getElementById('btn-reset-view');
   const hoverTooltip = document.getElementById('hover-tooltip');
+  const stadiumViewer = document.getElementById('stadium-viewer');
+  const stadiumViewerImage = document.getElementById('stadium-viewer-image');
+  const stadiumViewerStage = document.getElementById('stadium-viewer-stage');
+  const stadiumViewerCaption = document.getElementById('stadium-viewer-caption');
+  const stadiumViewerCounter = document.getElementById('stadium-viewer-counter');
+  const stadiumViewerDots = document.getElementById('stadium-viewer-dots');
+  const stadiumViewerClose = document.getElementById('stadium-viewer-close');
+  const stadiumViewerPrevious = document.getElementById('stadium-viewer-previous');
+  const stadiumViewerNext = document.getElementById('stadium-viewer-next');
+  const stadiumPhotos = [
+    { src: 'assets/interior/estadio1.jpeg', caption: 'Perspectiva 1 · Cancha principal' },
+    { src: 'assets/interior/estadio2.jpeg', caption: 'Perspectiva 2 · Cancha principal' },
+    { src: 'assets/interior/estadio3.jpeg', caption: 'Perspectiva 3 · Cancha principal' },
+    { src: 'assets/interior/estadio4.jpeg', caption: 'Perspectiva 4 · Cancha principal' }
+  ];
+  let stadiumPhotoIndex = 0;
+  let stadiumViewerReturnFocus = null;
+  let previousBodyOverflow = '';
+  let stadiumTouchStartX = null;
 
   // Estado de la Aplicación
   const state = {
@@ -380,7 +399,72 @@
     renderPolygons();
     renderHotspots();
     syncUrlParams();
+    scheduleStadiumViewer(sala);
   }
+
+  function showStadiumPhoto(index) {
+    stadiumPhotoIndex = (index + stadiumPhotos.length) % stadiumPhotos.length;
+    const photo = stadiumPhotos[stadiumPhotoIndex];
+
+    stadiumViewerImage.src = photo.src;
+    stadiumViewerImage.alt = `Cancha principal del Estadio Universitario ULEAM, ${photo.caption.toLowerCase()}`;
+    stadiumViewerCaption.textContent = photo.caption;
+    stadiumViewerCounter.textContent = `${stadiumPhotoIndex + 1} / ${stadiumPhotos.length}`;
+
+    Array.from(stadiumViewerDots.children).forEach((dot, dotIndex) => {
+      const active = dotIndex === stadiumPhotoIndex;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function openStadiumViewer() {
+    stadiumViewerReturnFocus = document.activeElement;
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    stadiumViewer.setAttribute('aria-hidden', 'false');
+    stadiumViewer.classList.add('is-open');
+    showStadiumPhoto(0);
+    stadiumViewerClose.focus();
+  }
+
+  function closeStadiumViewer() {
+    stadiumViewer.classList.remove('is-open');
+    stadiumViewer.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = previousBodyOverflow;
+    stadiumViewerReturnFocus?.focus();
+  }
+
+  function scheduleStadiumViewer(sala) {
+    if (sala.id !== 'estadio-grama') return;
+
+    let fallbackTimer;
+    const openAfterZoom = () => {
+      mapStage.removeEventListener('transitionend', onTransitionEnd);
+      window.clearTimeout(fallbackTimer);
+      if (state.level === 3 && state.activeSala?.id === sala.id) {
+        openStadiumViewer();
+      }
+    };
+    const onTransitionEnd = (event) => {
+      if (event.target === mapStage && event.propertyName === 'transform') {
+        openAfterZoom();
+      }
+    };
+
+    mapStage.addEventListener('transitionend', onTransitionEnd);
+    fallbackTimer = window.setTimeout(openAfterZoom, 1100);
+  }
+
+  stadiumPhotos.forEach((photo, index) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'stadium-viewer__dot';
+    dot.setAttribute('aria-label', `Mostrar ${photo.caption}`);
+    dot.setAttribute('aria-pressed', 'false');
+    dot.addEventListener('click', () => showStadiumPhoto(index));
+    stadiumViewerDots.appendChild(dot);
+  });
 
   // =========================================================
   // 4. BUSCADOR INSTANTÁNEO Y DIRECTORIO
@@ -749,6 +833,23 @@
   // =========================================================
   // 7. EVENTOS DE INTERFAZ Y ARRANQUE
   // =========================================================
+  stadiumViewerClose.addEventListener('click', closeStadiumViewer);
+  stadiumViewerPrevious.addEventListener('click', () => showStadiumPhoto(stadiumPhotoIndex - 1));
+  stadiumViewerNext.addEventListener('click', () => showStadiumPhoto(stadiumPhotoIndex + 1));
+  stadiumViewer.addEventListener('click', (event) => {
+    if (event.target === stadiumViewer) closeStadiumViewer();
+  });
+  stadiumViewerStage.addEventListener('touchstart', (event) => {
+    if (event.touches.length === 1) stadiumTouchStartX = event.touches[0].clientX;
+  }, { passive: true });
+  stadiumViewerStage.addEventListener('touchend', (event) => {
+    if (stadiumTouchStartX === null) return;
+    const swipeDistance = event.changedTouches[0].clientX - stadiumTouchStartX;
+    stadiumTouchStartX = null;
+    if (Math.abs(swipeDistance) < 50) return;
+    showStadiumPhoto(stadiumPhotoIndex + (swipeDistance < 0 ? 1 : -1));
+  }, { passive: true });
+
   btnBack.addEventListener('click', () => {
     if (state.level === 3 && state.activeZone) {
       enterZoneLevel(state.activeZone);
@@ -806,6 +907,19 @@
   btnResetView.addEventListener('click', () => enterOverviewLevel());
 
   window.addEventListener('keydown', (e) => {
+    if (stadiumViewer.classList.contains('is-open')) {
+      if (e.key === 'Escape') {
+        closeStadiumViewer();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        showStadiumPhoto(stadiumPhotoIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        showStadiumPhoto(stadiumPhotoIndex + 1);
+      }
+      return;
+    }
+
     if (e.key === '/' && document.activeElement !== searchInput) {
       e.preventDefault();
       searchInput.focus();
