@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <link rel="icon" href="/assets/favicon.png" sizes="512x512" type="image/png">
   <title>ULEAM • Mapa Interactivo 2.5D — Campus Manta</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -213,6 +212,28 @@
 
   <!-- Tooltip rápido al pasar el cursor -->
   <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+  <section id="stadium-viewer" class="stadium-viewer" role="dialog" aria-modal="true" aria-labelledby="stadium-viewer-title" aria-hidden="true">
+    <div class="stadium-viewer__panel">
+      <header class="stadium-viewer__header">
+        <div>
+          <span class="stadium-viewer__eyebrow">RECORRIDO VISUAL · ESTADIO ULEAM</span>
+          <h2 id="stadium-viewer-title">Cancha Principal</h2>
+        </div>
+        <button id="stadium-viewer-close" class="stadium-viewer__close" type="button" aria-label="Cerrar recorrido">×</button>
+      </header>
+      <div id="stadium-viewer-stage" class="stadium-viewer__stage">
+        <img id="stadium-viewer-image" class="stadium-viewer__image" alt="" />
+        <button id="stadium-viewer-previous" class="stadium-viewer__arrow stadium-viewer__arrow--previous" type="button" aria-label="Ver imagen anterior">‹</button>
+        <button id="stadium-viewer-next" class="stadium-viewer__arrow stadium-viewer__arrow--next" type="button" aria-label="Ver imagen siguiente">›</button>
+        <span id="stadium-viewer-counter" class="stadium-viewer__counter" aria-live="polite"></span>
+      </div>
+      <footer class="stadium-viewer__footer">
+        <p id="stadium-viewer-caption" class="stadium-viewer__caption"></p>
+        <div id="stadium-viewer-dots" class="stadium-viewer__dots" aria-label="Seleccionar vista"></div>
+      </footer>
+    </div>
+  </section>
 
   <audio id="background-music" src="assets/audio/fondo-relajante.mp3" preload="none" loop></audio>
   <span id="music-status" class="music-status" role="status" aria-live="polite"></span>
